@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TBH Chest Rotation Tracker</title>
+  <!-- Google Fonts for premium looks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body class="dark-theme">
+
+  <!-- Screen flash overlay for silent notifications -->
+  <div id="screen-flash" class="screen-flash"></div>
+
+  <!-- First-use Language Selection Modal -->
+  <div id="lang-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon">🌐</div>
+      <h2>Select Language / 言語選択</h2>
+      <p>Please select your display language.<br>使用する言語を選択してください。</p>
+      <div class="modal-buttons">
+        <button id="btn-lang-ja" class="btn btn-primary">日本語 (Japanese)</button>
+        <button id="btn-lang-en" class="btn btn-primary">English</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-window" class="app-wrapper">
+    <!-- PiP Placeholder Message -->
+    <div id="pip-placeholder" class="pip-placeholder hidden">
+      <div class="pip-placeholder-content">
+        <div class="pip-icon">📺</div>
+        <h2 data-i18n="pip-running-title">タイマーは別窓で動作中です</h2>
+        <p data-i18n="pip-running-desc">ゲーム画面の上に重ねてご利用いただけます。</p>
+        <button id="btn-restore-pip" class="btn btn-primary" data-i18n="btn-restore">メイン画面に戻す</button>
+      </div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div id="timer-app-container" class="timer-app-container">
+      
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-logo">
+          <span class="logo-icon">👑</span>
+          <h1 data-i18n="app-title">TBH周回チェストトラッカー</h1>
+        </div>
+        <div class="header-actions">
+          <button id="btn-lang-toggle" class="btn btn-secondary btn-icon-only" title="Change Language / 言語切替">🌐</button>
+          <button id="btn-theme-toggle" class="btn btn-secondary btn-icon-only" title="Toggle Theme / テーマ切替">🌓</button>
+          <button id="btn-layout-toggle" class="btn btn-secondary btn-icon-only" title="Toggle Layout / レイアウト切替">📊</button>
+          <button id="btn-pip" class="btn btn-icon-text" title="常に最前面で表示できるウィンドウを開きます">
+            <span class="btn-icon">📺</span> <span data-i18n="btn-pip">PiP表示</span>
+          </button>
+          <button id="btn-edit-mode" class="btn btn-secondary btn-edit">
+            <span class="edit-text" data-i18n="btn-edit">編集</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- How to use summary (Accordion) -->
+      <details class="instructions-card" open>
+        <summary data-i18n="usage-title">使い方とショートカット</summary>
+        <div class="instructions-content">
+          <ul>
+            <li data-i18n="usage-1"><strong>マウス操作:</strong> 各ステージ名ボタンを押すと、そのステージのタイマーがスタートします。</li>
+            <li data-i18n="usage-2"><strong>Space / Enter キー:</strong> アクティブなステージ（光るインジケータ付き）のタイマーをスタートし、自動で次のステージにフォーカスが移動します。</li>
+            <li data-i18n="usage-3"><strong>1 ～ 9 キー:</strong> 対応する番号のステージタイマーを直接スタートします。</li>
+            <li data-i18n="usage-4"><strong>2フェーズ動作:</strong> タイマー開始後、前半は<strong>「確定CD中（赤）」</strong>、後半は<strong>「確率低下中（黄）」</strong>の順で進行します。「確率低下中」にドロップした場合は、再びボタンを押して確定CDへ戻します。</li>
+            <li data-i18n="usage-5"><strong>自動周回モード:</strong> オンにすると、ステージクリア秒数が経過した後に自動でタイマーを開始し、次のステージへ自動で進みます。</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- Global Course Config Section -->
+      <section class="config-panel">
+        <div class="form-row course-selector-row">
+          <div class="form-group flex-grow">
+            <label for="select-course" data-i18n="label-course">コース選択</label>
+            <div class="select-wrapper">
+              <select id="select-course">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+          </div>
+          <div class="course-actions">
+            <button id="btn-new-course" class="btn btn-icon" title="新規コース作成">➕</button>
+            <button id="btn-rename-course" class="btn btn-icon" title="コース名の変更">📝</button>
+            <button id="btn-delete-course" class="btn btn-icon btn-danger" title="このコースを削除">🗑️</button>
+          </div>
+        </div>
+
+        <div class="form-row double-interval-row">
+          <div class="dual-interval-inputs">
+            <div class="interval-field">
+              <span class="field-label" data-i18n="label-interval-short">確定CD:</span>
+              <input type="number" id="global-interval" min="1" max="120" value="12" class="input-number">
+              <span class="unit-text" data-i18n="unit-min">分</span>
+            </div>
+            <div class="interval-field">
+              <span class="field-label" data-i18n="label-window-short">確率低下:</span>
+              <input type="number" id="global-window" min="0" max="120" value="36" class="input-number">
+              <span class="unit-text" data-i18n="unit-min">分</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Timer / Edit List -->
+      <main class="timer-section">
+        <!-- Normal Mode List (Can have 'layout-grid' class toggled on parent) -->
+        <div id="timers-view" class="timers-list layout-list">
+          <!-- Dynamically populated stage rows -->
+        </div>
+
+        <!-- Edit Mode List -->
+        <div id="edit-view" class="edit-list hidden">
+          <div class="edit-list-header">
+            <h3 data-i18n="edit-header">コース周回ステージの編集</h3>
+          </div>
+          <div id="edit-stages-container" class="edit-stages-container">
+            <!-- Dynamically populated edit rows -->
+          </div>
+          <div class="edit-actions">
+            <button id="btn-add-stage" class="btn btn-dashed-add" data-i18n="btn-add-stage">➕ ステージを追加</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Sound & Visual Settings -->
+      <footer class="app-footer">
+        <div class="settings-group">
+          <div class="settings-header">
+            <h4 data-i18n="settings-title">通知設定</h4>
+          </div>
+          
+          <div class="setting-item">
+            <span class="setting-label" data-i18n="label-sound-type">通知音タイプ</span>
+            <div class="select-wrapper">
+              <select id="select-sound">
+                <option value="coin" data-i18n="sound-coin">レトロゲームコイン 🌟 (推奨)</option>
+                <option value="chime" data-i18n="sound-chime">クリスタルチャイム 🔔</option>
+                <option value="beep" data-i18n="sound-beep">シンプルビープ 🛑</option>
+                <option value="double-beep" data-i18n="sound-double-beep">ダブルビープ ⏰</option>
+                <option value="laser" data-i18n="sound-laser">SFレーザー 🚀</option>
+                <option value="silent" data-i18n="sound-silent">通知音なし (消音) 🔇</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <span class="setting-label" data-i18n="label-auto-sequence">自動周回モード (クリアタイム連動)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-auto-sequence">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <span class="setting-label" data-i18n="label-tts">音声読み上げ (TTS)</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-tts" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <span class="setting-label" data-i18n="label-flash">画面フラッシュ通知</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-flash" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item volume-control">
+            <span class="setting-label" data-i18n="label-volume">通知音量</span>
+            <div class="volume-slider-container">
+              <span class="vol-icon">🔈</span>
+              <input type="range" id="volume-slider" min="0" max="100" value="50" class="input-range">
+              <span class="vol-icon">🔊</span>
+              <span id="volume-value" class="volume-value">50%</span>
+            </div>
+          </div>
+
+          <div class="footer-buttons">
+            <button id="btn-sound-test" class="btn btn-secondary" data-i18n="btn-sound-test">通知音テスト</button>
+          </div>
+        </div>
+
+        <div class="attribution">
+          <p>TBH Chest Rotation Tracker &copy; 2026 | Credit: <a href="https://x.com/OMG_a1" target="_blank" rel="noopener noreferrer">@OMG_a1</a></p>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
