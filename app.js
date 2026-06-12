@@ -256,8 +256,8 @@ let state = {
   layout: 'list',
   courses: [],
   activeCourseId: '',
-  globalInterval: 12, // Drop Cooldown (Minutes) - Default 12
-  globalWindow: 36, // Drop Window (Minutes) - Default 36
+  globalInterval: 15, // Drop Cooldown (Minutes) - Default 15
+  globalWindow: 45, // Drop Window (Minutes) - Default 45
   volume: 50,
   soundType: 'coin',
   ttsEnabled: true,
@@ -344,9 +344,9 @@ function loadState() {
     const saved = localStorage.getItem('tbh_timer_v2_state');
     if (saved) {
       state = JSON.parse(saved);
-      // Backward compatibility fixes
-      if (state.globalInterval === undefined || state.globalInterval === 9) state.globalInterval = 12;
-      if (state.globalWindow === undefined || state.globalWindow === 27) state.globalWindow = 36;
+      // Backward compatibility fixes / migration to new game defaults (12m -> 15m, 36m -> 45m)
+      if (state.globalInterval === undefined || state.globalInterval === 9 || state.globalInterval === 12) state.globalInterval = 15;
+      if (state.globalWindow === undefined || state.globalWindow === 27 || state.globalWindow === 36) state.globalWindow = 45;
       if (!state.theme) state.theme = 'dark';
       if (!state.layout) state.layout = 'list';
       if (state.language === undefined) state.language = '';
@@ -387,8 +387,8 @@ function loadState() {
         layout: 'list',
         courses: JSON.parse(JSON.stringify(defaultCourses)),
         activeCourseId: 'course-default',
-        globalInterval: 12,
-        globalWindow: 36,
+        globalInterval: 15,
+        globalWindow: 45,
         volume: 50,
         soundType: 'coin',
         ttsEnabled: true,
